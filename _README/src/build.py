@@ -207,221 +207,270 @@ LOGO = sorted(_PATHS, key=lambda d: float(re.match(r"M([\d.]+)", d).group(1)))
 EASE = "cubic-bezier(.23,1,.32,1)"  # ease-out franc pour toutes les entrées
 
 
-def header(T):
-    H, cover_h, cx, cy = 640, 300, 140, 300
-    svg = Svg(H, "Marc-Karlin Saget — Développeur web assisté par IA, designer d’identité de marque, "
-                 "fondateur & CTO de Prelakay",
-              "Étudiant en informatique aux Cayes (Haïti). Disponible pour freelance et stage.")
-    card = svg.uid("card")
-    logo_tf = "translate(696.7 -5.7) scale(.3)"
-    svg.defs.append(
-        f'<clipPath id="{card}"><rect width="{W}" height="{H}" rx="12"/></clipPath>'
-        '<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">'
-        f'<path d="M32 0H0V32" fill="none" stroke="{CREAM}" stroke-opacity=".055"/></pattern>'
-        '<linearGradient id="fade" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/>'
-        '<stop offset=".7" stop-color="#fff"/></linearGradient>'
-        f'<mask id="gridmask"><rect width="{W}" height="{cover_h}" fill="url(#fade)"/></mask>'
-        f'<radialGradient id="glow"><stop offset="0" stop-color="{STONE}" stop-opacity=".24"/>'
-        f'<stop offset="1" stop-color="{STONE}" stop-opacity="0"/></radialGradient>'
-        f'<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="{NIGHT}" stop-opacity="0"/>'
-        f'<stop offset="1" stop-color="{NIGHT}" stop-opacity=".85"/></linearGradient>'
-        f'<linearGradient id="glint" x1="0" x2="1"><stop offset="0" stop-color="{OBSIDIAN}" stop-opacity="0"/>'
-        f'<stop offset=".5" stop-color="{OBSIDIAN}" stop-opacity=".55"/>'
-        f'<stop offset="1" stop-color="{OBSIDIAN}" stop-opacity="0"/></linearGradient>'
-        '<filter id="grain" x="0" y="0" width="100%" height="100%">'
-        '<feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/>'
-        '<feColorMatrix type="saturate" values="0"/></filter>'
-        f'<clipPath id="logoclip">{"".join(f"<path transform={chr(34)}{logo_tf}{chr(34)} d={chr(34)}{d}{chr(34)}/>" for d in LOGO)}</clipPath>')
+COPPER = "#D08B5B"  # accent chaud du portfolio, réservé à l'anneau « story »
+
+
+def logo_group(tf, fill, cls_prefix=None):
+    paths = "".join(
+        f'<path{f" class={chr(34)}{cls_prefix} b{i + 1}{chr(34)}" if cls_prefix else ""} d="{d}"/>'
+        for i, d in enumerate(LOGO))
+    return f'<g transform="{tf}" fill="{fill}">{paths}</g>'
+
+
+def base_css(svg):
     svg.css.append(
-        f".bar{{transform-box:fill-box;transform-origin:50% 100%;animation:rise 1s {EASE} both}}"
-        ".b1{animation-delay:.2s}.b2{animation-delay:.28s}.b3{animation-delay:.36s}.b4{animation-delay:.44s}"
-        "@keyframes rise{from{opacity:0;transform:translateY(90px)}}"
-        ".glint{animation:glint 7s ease-in-out 1.8s infinite both}"
-        "@keyframes glint{0%{transform:translateX(-220px)}35%,100%{transform:translateX(260px)}}"
-        ".glow{animation:drift 18s ease-in-out infinite alternate}"
-        "@keyframes drift{from{transform:translate(-110px,10px)}to{transform:translate(90px,-10px)}}"
-        ".dust{animation:dust linear infinite both}"
-        "@keyframes dust{0%{transform:translateY(0);opacity:0}20%{opacity:.9}80%{opacity:.9}100%{transform:translateY(-70px);opacity:0}}"
-        f".pop{{transform-box:fill-box;transform-origin:center;animation:pop .9s {EASE} .1s both}}"
+        f".up{{animation:up .8s {EASE} both}}@keyframes up{{from{{opacity:0;transform:translateY(12px)}}}}"
+        f".pop{{transform-box:fill-box;transform-origin:center;animation:pop .9s {EASE} both}}"
         "@keyframes pop{from{opacity:0;transform:scale(.94)}}"
-        f".ring{{transform-origin:{cx}px {cy}px;animation:spin 60s linear infinite}}"
-        "@keyframes spin{to{transform:rotate(360deg)}}"
-        f".up{{animation:up .8s {EASE} both}}"
-        "@keyframes up{from{opacity:0;transform:translateY(12px)}}"
-        ".fade{animation:fade 1.2s ease .6s both}@keyframes fade{from{opacity:0}}"
         ".blink{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}"
         ".pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.4s ease-out infinite}"
         "@keyframes pulse{from{transform:scale(1);opacity:.55}to{transform:scale(3.2);opacity:0}}")
 
-    def up(delay):
-        return f'<g class="up" style="animation-delay:{delay:.2f}s">'
 
-    # ---- Couverture (sombre dans les deux thèmes, comme une vraie photo de couverture)
-    svg.add(f'<g clip-path="url(#{card})">',
-            f'<rect width="{W}" height="{cover_h}" fill="{NIGHT}"/>',
-            f'<rect width="{W}" height="{cover_h}" fill="url(#grid)" mask="url(#gridmask)"/>',
-            f'<ellipse class="glow" cx="800" cy="140" rx="330" ry="210" fill="url(#glow)"/>',
-            f'<rect width="{W}" height="{cover_h}" filter="url(#grain)" opacity=".07"/>')
-    # Poussière lumineuse : quelques particules qui montent lentement (positions fixes, rendu déterministe)
-    import random
-    rnd = random.Random(2003)
-    for _ in range(18):
-        x, y = rnd.uniform(330, 980), rnd.uniform(70, 290)
-        dur, delay, r = rnd.uniform(6, 12), -rnd.uniform(0, 12), rnd.choice([.8, 1, 1.2, 1.5])
-        svg.add(f'<circle class="dust" style="animation-duration:{dur:.1f}s;animation-delay:{delay:.1f}s" '
-                f'cx="{x:.0f}" cy="{y:.0f}" r="{r}" fill="{CREAM}" opacity=".5"/>')
-    bars = "".join(f'<path class="bar b{i + 1}" d="{d}"/>' for i, d in enumerate(LOGO))
-    svg.add(f'<g transform="{logo_tf}" fill="{CREAM}">{bars}</g>',
-            f'<g clip-path="url(#logoclip)"><rect class="glint" x="700" y="0" width="120" height="{cover_h}" '
-            f'fill="url(#glint)" transform="skewX(-14)"/></g>')
-    svg.add(f'<rect y="{cover_h - 110}" width="{W}" height="110" fill="url(#shade)"/>')
-    svg.add('<g class="fade">')
-    w = svg.text("MRSAGET2003", 40, 48, MONO_M, 12, CREAM, ls=3, opacity=.85)
-    svg.add(f'<path d="M{40 + w + 14} 43.5h56" stroke="{STONE}" stroke-opacity=".45"/>')
-    svg.text("PORTFOLIO", 40 + w + 84, 48, MONO_M, 12, STONE, ls=3, opacity=.7)
-    svg.text("18.19°N · 73.75°W", W - 40, cover_h - 20, MONO, 11.5, STONE, anchor="end", ls=1, opacity=.55)
+def up(delay, cls="up"):
+    return f'<g class="{cls}" style="animation-delay:{delay:.2f}s">'
+
+
+# --- 1. En-tête de profil (avatar, stats, bio) -----------------------------------------------
+def profile(T):
+    H = 520
+    svg = Svg(H, "mrsaget2003 — Marc-Karlin Saget, développeur web assisté par IA et designer de marque, "
+                 "fondateur & CTO de Prelakay. Les Cayes, Haïti. Disponible pour freelance et stage.")
+    base_css(svg)
+    cx, cy, r = 120, 196, 84
+    svg.defs.append(
+        f'<linearGradient id="story" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="{COPPER}"/>'
+        f'<stop offset=".55" stop-color="{STONE}"/><stop offset="1" stop-color="{CREAM}"/></linearGradient>')
+    svg.css.append(f".story{{transform-origin:{cx}px {cy}px;animation:spin 9s linear infinite}}"
+                   "@keyframes spin{to{transform:rotate(360deg)}}")
+
+    # Barre du haut : nom d'utilisateur + menu
+    svg.add(up(0))
+    w = svg.text("mrsaget2003", 24, 64, SYN_B, 28, T["text"])
+    svg.add(f'<path d="M{24 + w + 12} 52l6 6 6-6" fill="none" stroke="{T["text"]}" stroke-width="2" '
+            f'stroke-linecap="round" stroke-linejoin="round"/>')
+    for k in range(3):
+        svg.add(f'<path d="M950 {44 + k * 9}h26" stroke="{T["text"]}" stroke-width="2" stroke-linecap="round"/>')
     svg.add("</g>")
 
-    # ---- Terminal : les rôles se tapent puis s'effacent en boucle (SMIL)
-    x0, y0, size = 300, 190, 22
-    svg.text("~/les-cayes $ whoami", x0, y0 - 42, MONO, 14, STONE, opacity=.6)
-    roles = ["Développeur web assisté par IA", "Designer d’identité de marque", "Fondateur & CTO @Prelakay",
-             "Vibecoder — Claude Code", "Étudiant en informatique"]
-    period, slot = 15.0, 3.0
-    for i, role in enumerate(roles):
-        cum = MONO.cumulative(role, size)
-        n = len(cum) - 1
-        times, vals = [], []
-        for k in range(n + 1):
-            times.append(k * 1.2 / n); vals.append(cum[k])
-        for k in range(n, -1, -1):
-            times.append(2.6 + (n - k) * 0.25 / n); vals.append(cum[k])
-        times.append(slot); vals.append(0)
-        kt = ";".join(f"{t / period:.4f}" for t in times) + ";1"
-        vw = ";".join(f"{v:.1f}" for v in vals) + ";0"
-        vx = ";".join(f"{x0 + v + 2:.1f}" for v in vals) + f";{x0}"
-        anim = (f'dur="{period}s" begin="{i * slot}s" repeatCount="indefinite" calcMode="discrete" '
-                f'keyTimes="{kt}"')
-        cid = svg.uid("type")
-        # Rendu statique (sans animation) : seul le premier rôle reste affiché
-        base_w, base_op = (cum[-1], 1) if i == 0 else (0, 0)
-        svg.defs.append(f'<clipPath id="{cid}"><rect x="{x0}" y="{y0 - 26}" height="36" width="{base_w:.1f}">'
-                        f'<animate attributeName="width" values="{vw}" {anim}/></rect></clipPath>')
-        parts, _ = svg.uses(MONO, role, size)
-        s = size / MONO.upem
-        svg.add(f'<g clip-path="url(#{cid})"><g transform="translate({x0} {y0}) scale({s:.5f} {-s:.5f})" '
-                f'fill="{CREAM}">{parts}</g></g>')
-        svg.add(f'<g opacity="{base_op}"><animate attributeName="opacity" values="1;0" '
-                f'keyTimes="0;{slot / period:.4f}" dur="{period}s" begin="{i * slot}s" '
-                f'repeatCount="indefinite" calcMode="discrete"/>'
-                f'<rect class="blink" x="{x0 + base_w + 2:.1f}" y="{y0 - 19}" width="11" height="24" fill="{STONE}">'
-                f'<animate attributeName="x" values="{vx}" {anim}/></rect></g>')
-    svg.add("</g>")  # fin du clip de la carte
-
-    # ---- Photo de profil + anneau « disponible » qui tourne
-    svg.add('<g class="pop">',
-            f'<circle cx="{cx}" cy="{cy}" r="101" fill="{T["bg"]}"/>',
-            f'<circle cx="{cx}" cy="{cy}" r="95" fill="{STONE}"/>')
-    ring = "DISPONIBLE • FREELANCE & STAGE • OPEN TO WORK • "
-    step, rsize, ring_parts = 360 / len(ring), 11, []
-    for k, ch in enumerate(ring):
-        if ch == " ":
-            continue
-        parts, gw = svg.uses(MONO_M, ch, rsize)
-        s = rsize / MONO_M.upem
-        ring_parts.append(f'<g transform="rotate({k * step:.2f} {cx} {cy}) translate({cx - gw / 2:.2f} {cy - 81.5}) '
-                          f'scale({s:.5f} {-s:.5f})">{parts}</g>')
-    svg.add(f'<g class="ring" fill="{OBSIDIAN}">{"".join(ring_parts)}</g>',
-            f'<circle cx="{cx}" cy="{cy}" r="77" fill="{CHARCOAL}"/>')
-    svg.image("avatar.png", cx - 77, cy - 77, 154, 154, circle=True, aspect="xMidYMin slice")
+    # Avatar avec anneau « story » qui tourne
+    svg.add('<g class="pop" style="animation-delay:.05s">',
+            f'<circle class="story" cx="{cx}" cy="{cy}" r="{r + 11}" fill="none" stroke="url(#story)" stroke-width="5"/>',
+            f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{CHARCOAL}"/>')
+    svg.image("avatar.png", cx - r, cy - r, 2 * r, 2 * r, circle=True, aspect="xMidYMin slice")
     svg.add("</g>")
 
-    # ---- Identité
-    svg.add(up(.35))
-    svg.text("Marc-Karlin Saget", 272, 362, CHILLAX, 42, T["text"])
-    svg.add("</g>", up(.42))
-    last = rich(svg, "Développeur web assisté par IA · Designer d’identité de marque · "
-                     "**Fondateur & CTO @Prelakay**", 272, 397, 400, 17, 24, T["sub"], T["text"])
-    svg.add("</g>", up(.49))
-    y = last + 32
-    w = svg.text("Les Cayes, Haïti · Remote · ", 272, y, SYN, 15, T["muted"])
-    svg.text("mrsaget2003.netlify.app", 272 + w, y, SYN_B, 15, T["text"])
-    svg.add("</g>")
-
-    # ---- Colonne entreprise / formation (comme sur LinkedIn)
-    svg.add(up(.5))
-    svg.image("prelakay.jpg", 700, 332, 42, 42, rx=8)
-    svg.text("Prelakay", 756, 358, SYN_B, 16, T["text"])
-    svg.add("</g>", up(.57))
-    svg.add(f'<rect x="700" y="390" width="42" height="42" rx="8" fill="{CREAM}" stroke="{T["border"]}"/>')
-    svg.image("bti.png", 704, 394, 34, 34, aspect="xMidYMid meet")
-    svg.text("Université Épiscopale", 756, 407, SYN_B, 16, T["text"])
-    svg.text("d’Haïti — BTI", 756, 428, SYN_B, 16, T["text"])
-    svg.add("</g>")
-
-    # ---- Encadré « Disponible pour travailler »
-    by = 476
-    svg.add(up(.62),
-            f'<rect x="40" y="{by}" width="920" height="64" rx="10" fill="{T["chip"]}" stroke="{T["border"]}"/>',
-            f'<circle class="pulse" cx="66" cy="{by + 32}" r="5" fill="{T["dot"]}"/>',
-            f'<circle cx="66" cy="{by + 32}" r="5" fill="{T["dot"]}"/>')
-    svg.text("Disponible pour travailler", 86, by + 27, SYN_B, 16, T["text"])
-    svg.text("Freelance & stage — sites web, identités de marque et produits assistés par IA", 86, by + 49,
-             SYN, 14, T["sub"])
-    svg.text("HT · FR · EN", 936, by + 37, MONO, 12.5, T["muted"], anchor="end", ls=1)
-    svg.add("</g>")
-
-    # ---- Principales compétences : puces qui arrivent en cascade
-    sy = 566
-    svg.add(up(.7))
-    svg.text("STACK", 40, sy + 19, MONO_M, 12, T["muted"], ls=2)
-    svg.add("</g>")
-    x = 112
-    for i, item in enumerate(["Claude Code", "React", "Next.js", "TypeScript", "TailwindCSS", "Supabase",
-                              "PHP", "Identité de marque", "SEO"]):
-        cw = MONO.width(item, 12.5) + 24
-        if x + cw > 960:
-            break
-        svg.add(up(.76 + i * .05),
-                f'<rect x="{x:.1f}" y="{sy}" width="{cw:.1f}" height="28" rx="6" fill="{T["chip"]}" '
-                f'stroke="{T["chipb"]}"/>')
-        svg.text(item, x + 12, sy + 18.5, MONO, 12.5, T["chipt"])
+    # Statistiques
+    for i, (num, label) in enumerate([("4", "projets"), ("4", "marques"), ("3", "langues")]):
+        x = 440 + i * 200
+        svg.add(up(.15 + i * .06))
+        svg.text(num, x, 190, CHILLAX, 38, T["text"], anchor="middle")
+        svg.text(label, x, 222, SYN, 17, T["sub"], anchor="middle")
         svg.add("</g>")
-        x += cw + 8
 
-    svg.body.insert(0, f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="12" fill="{T["bg"]}"/>')
-    svg.add(f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="12" fill="none" stroke="{T["border"]}"/>')
+    # Nom, catégorie, bio
+    svg.add(up(.3))
+    svg.text("Marc-Karlin Saget", 24, 336, SYN_B, 20, T["text"])
+    svg.text("Développeur web & designer de marque", 24, 362, SYN, 16, T["muted"])
+    svg.add("</g>")
+    bio = ["Fondateur & CTO **@Prelakay** — la marketplace qui met les commerces haïtiens en ligne.",
+           "Je construis avec **Claude Code** au quotidien : des sites rapides, propres, prêts pour la prod.",
+           "Logos, palettes, chartes : des marques qu’on reconnaît au premier regard."]
+    y = 396
+    for i, line in enumerate(bio):
+        svg.add(up(.36 + i * .05))
+        rich(svg, line, 24, y, 950, 16.5, 26, T["sub"], T["text"])
+        svg.add("</g>")
+        y += 27
+    # Localisation (icône épingle)
+    svg.add(up(.52),
+            f'<path d="M31 {y - 13}a7 7 0 0 1 14 0c0 5.5-7 12-7 12s-7-6.5-7-12z" fill="none" stroke="{T["muted"]}" '
+            f'stroke-width="1.6"/><circle cx="38" cy="{y - 13}" r="2.3" fill="{T["muted"]}"/>')
+    svg.text("Les Cayes, Haïti · Remote · Kreyòl · Français · English", 54, y, SYN, 15.5, T["muted"])
+    svg.add("</g>")
+    y += 30
+    svg.add(up(.58),
+            f'<circle class="pulse" cx="38" cy="{y - 5}" r="4.5" fill="{T["dot"]}"/>',
+            f'<circle cx="38" cy="{y - 5}" r="4.5" fill="{T["dot"]}"/>')
+    w = svg.text("Disponible", 54, y, SYN_B, 16, T["text"])
+    svg.text(" pour freelance & stage", 54 + w, y, SYN, 16, T["sub"])
+    svg.add("</g>")
+    svg.h = y + 22
     return svg
 
 
-def button(theme, label, icon, kind):
-    size, h = 15, 44
-    tw = SYN_B.width(label, size)
-    iw = MONO.width(icon, size)
-    w = round(tw + iw + 8 + 44)
+# --- 2. Boutons (largeur égale, comme sur Instagram) ------------------------------------------
+def button(theme, label, kind):
+    w, h = 320, 44
     svg = Svg(h, label)
     dark = theme == "dark"
     if kind == "primary":
-        fill, stroke, fg = (CREAM, CREAM, OBSIDIAN) if dark else (OBSIDIAN, OBSIDIAN, CREAM)
+        fill, fg = (CREAM, OBSIDIAN) if dark else (OBSIDIAN, CREAM)
     else:
-        fill, stroke, fg = ("none", STONE, CREAM) if dark else ("none", CHARCOAL, OBSIDIAN)
-    svg.add(f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="6" fill="{fill}" stroke="{stroke}"/>')
-    svg.text(label, 22, 27.5, SYN_B, size, fg)
-    svg.text(icon, 22 + tw + 8, 27.5, MONO, size, fg)
+        fill, fg = ("#2B2926", CREAM) if dark else ("#EFEAE0", OBSIDIAN)
+    svg.add(f'<rect width="{w}" height="{h}" rx="8" fill="{fill}"/>')
+    svg.text(label, w / 2, 28, SYN_B, 16, fg, anchor="middle")
     return svg.render().replace(f'width="{W}" height="{h}" viewBox="0 0 {W} {h}"',
                                 f'width="{w}" height="{h}" viewBox="0 0 {w} {h}"')
 
 
+# --- 3. Stories à la une + onglets + grille de publications ------------------------------------
+def icon(svg, kind, x, y, color):
+    """Icône au trait, centrée sur (x, y)."""
+    st = f'fill="none" stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+    if kind == "code":
+        svg.add(f'<path d="M{x - 8} {y - 9}l-9 9 9 9M{x + 8} {y - 9}l9 9-9 9M{x + 3} {y - 13}l-6 26" {st}/>')
+    elif kind == "ia":
+        svg.add(f'<path d="M{x - 4} {y - 4}l4-12 4 12 12 4-12 4-4 12-4-12-12-4z" {st}/>'
+                f'<path d="M{x + 13} {y - 15}v6M{x + 10} {y - 12}h6" {st}/>')
+    elif kind == "brand":
+        svg.add(logo_group(f"translate({x - 512 * .045:.1f} {y - 519 * .045:.1f}) scale(.045)", color))
+    elif kind == "pin":
+        svg.add(f'<path d="M{x - 10} {y - 5}a10 10 0 0 1 20 0c0 8-10 17-10 17s-10-9-10-17z" {st}/>'
+                f'<circle cx="{x}" cy="{y - 5}" r="3.5" {st}/>')
+    elif kind == "book":
+        svg.add(f'<path d="M{x} {y - 9}c-5-4-12-4-17-2v20c5-2 12-2 17 2 5-4 12-4 17-2v-20c-5-2-12-2-17 2zM{x} {y - 9}v20" {st}/>')
+    elif kind == "game":
+        svg.add(f'<rect x="{x - 18}" y="{y - 10}" width="36" height="20" rx="10" {st}/>'
+                f'<path d="M{x - 10} {y}h7M{x - 6.5} {y - 3.5}v7" {st}/>'
+                f'<circle cx="{x + 7}" cy="{y - 2}" r="1.4" fill="{color}"/><circle cx="{x + 11}" cy="{y + 2}" r="1.4" fill="{color}"/>')
+    elif kind == "grid":
+        svg.add(f'<rect x="{x - 11}" y="{y - 11}" width="22" height="22" rx="3" {st}/>'
+                f'<path d="M{x - 3.7} {y - 11}v22M{x + 3.7} {y - 11}v22M{x - 11} {y - 3.7}h22M{x - 11} {y + 3.7}h22" {st}/>')
+    elif kind == "reel":
+        svg.add(f'<rect x="{x - 11}" y="{y - 11}" width="22" height="22" rx="6" {st}/>'
+                f'<path d="M{x - 11} {y - 5}h22M{x - 4} {y - 11}l3 6M{x + 3} {y - 11}l3 6" {st}/>'
+                f'<path d="M{x - 2} {y + 1}v6l5-3z" fill="{color}"/>')
+    elif kind == "tag":
+        svg.add(f'<rect x="{x - 11}" y="{y - 11}" width="22" height="22" rx="4" {st}/>'
+                f'<circle cx="{x}" cy="{y - 2}" r="3.5" {st}/><path d="M{x - 6} {y + 8}c1-4 11-4 12 0" {st}/>')
+
+
+def feed(T):
+    gap, size = 4, (W - 8) / 3
+    top = 300
+    H = round(top + 2 * size + gap)
+    svg = Svg(H, "Stories à la une (Code, IA, Branding, Haïti, Lecture, Jeux) et publications : "
+                 "monogramme mrsaget2003 sur casquette et carte de visite, manifeste Build. Design. Ship.")
+    base_css(svg)
+    svg.css.append(
+        ".bar{transform-box:fill-box;transform-origin:50% 100%;animation:rise 1s " + EASE + " both}"
+        ".b1{animation-delay:1.1s}.b2{animation-delay:1.18s}.b3{animation-delay:1.26s}.b4{animation-delay:1.34s}"
+        "@keyframes rise{from{opacity:0;transform:translateY(90px)}}"
+        ".glint{animation:glint 7s ease-in-out 2.4s infinite both}"
+        "@keyframes glint{0%{transform:translateX(-200px)}35%,100%{transform:translateX(240px)}}")
+
+    # Stories à la une
+    stories = [("code", "Code"), ("ia", "IA"), ("brand", "Branding"), ("pin", "Haïti"), ("book", "Lecture"),
+               ("game", "Jeux")]
+    for i, (kind, label) in enumerate(stories):
+        x, y = 92 + i * 163, 92
+        svg.add(up(.05 + i * .05, "pop"),
+                f'<circle cx="{x}" cy="{y}" r="47" fill="none" stroke="{T["chipb"]}" stroke-width="1.5"/>',
+                f'<circle cx="{x}" cy="{y}" r="41" fill="{T["chip"]}"/>')
+        icon(svg, kind, x, y, T["text"])
+        svg.text(label, x, y + 80, SYN_B, 15, T["text"], anchor="middle")
+        svg.add("</g>")
+
+    # Onglets
+    ty = 248
+    svg.add(f'<path d="M0 {ty - 34}H{W}" stroke="{T["hair"]}"/>',
+            f'<path d="M{W / 6 - 60} {ty - 34}h120" stroke="{T["text"]}" stroke-width="2"/>')
+    for i, kind in enumerate(["grid", "reel", "tag"]):
+        icon(svg, kind, W / 6 + i * W / 3, ty, T["text"] if i == 0 else T["muted"])
+
+    # Grille 3 × 2
+    def tile(i):
+        return (i % 3) * (size + gap), top + (i // 3) * (size + gap)
+
+    def clip_tile(x, y):
+        cid = svg.uid("p")
+        svg.defs.append(f'<clipPath id="{cid}"><rect x="{x:.1f}" y="{y:.1f}" width="{size:.1f}" height="{size:.1f}"/></clipPath>')
+        return cid
+
+    def photo(i, name, badge=None):
+        x, y = tile(i)
+        svg.add(up(.5 + i * .07))
+        svg.image(name, round(x, 1), round(y, 1), round(size, 1), round(size, 1))
+        if badge == "carousel":
+            svg.add(f'<path d="M{x + size - 36} {y + 14}h16a4 4 0 0 1 4 4v16" fill="none" stroke="#fff" stroke-width="2"/>'
+                    f'<rect x="{x + size - 42}" y="{y + 20}" width="20" height="20" rx="3" fill="#fff"/>')
+        elif badge == "reel":
+            icon(svg, "reel", x + size - 30, y + 30, "#fff")
+        svg.add("</g>")
+
+    # 1. Casquette (face)
+    photo(0, "post-cap-face.jpg", "carousel")
+
+    # 2. Manifeste typographique
+    x, y = tile(1)
+    svg.add(up(.57), f'<g clip-path="url(#{clip_tile(x, y)})">',
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{size:.1f}" height="{size:.1f}" fill="{NIGHT}"/>')
+    for k, word in enumerate(["Build.", "Design.", "Ship."]):
+        svg.add(up(.9 + k * .12))
+        svg.text(word, x + 34, y + 112 + k * 70, CHILLAX, 60, CREAM if k < 2 else STONE)
+        svg.add("</g>")
+    svg.text("— MRSAGET2003", x + 34, y + size - 30, MONO_M, 11.5, STONE, ls=2.5, opacity=.7)
+    svg.add("</g></g>")
+
+    # 3. Carte de visite
+    photo(2, "post-card.jpg")
+
+    # 4. Code
+    x, y = tile(3)
+    svg.add(up(.71), f'<g clip-path="url(#{clip_tile(x, y)})">',
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{size:.1f}" height="{size:.1f}" fill="{OBSIDIAN}"/>')
+    for k in range(3):
+        svg.add(f'<circle cx="{x + 32 + k * 18}" cy="{y + 34}" r="5" fill="{CHARCOAL}"/>')
+    lines = [[("const ", STONE), ("who", CREAM), (" = ", STONE), ('"mrsaget2003"', "#E3C9A8"), (";", STONE)],
+             [("// dev · design · builder", "#958E83")],
+             [],
+             [("export default", STONE), (" {", CREAM)],
+             [("  think, build, ship", CREAM)],
+             [("};", CREAM)]]
+    ly = y + 100
+    for k, parts in enumerate(lines):
+        svg.add(up(1.0 + k * .1))
+        lx = x + 32
+        for txt, col in parts:
+            lx += svg.text(txt, lx, ly, MONO, 16.5, col)
+        if k == len(lines) - 1:
+            svg.add(f'<rect class="blink" x="{lx + 4:.1f}" y="{ly - 14}" width="9" height="18" fill="{STONE}"/>')
+        svg.add("</g>")
+        ly += 33
+    svg.add("</g></g>")
+
+    # 5. Casquette (profil)
+    photo(4, "post-cap-side.jpg", "reel")
+
+    # 6. Monogramme
+    x, y = tile(5)
+    tf = f"translate({x + size / 2 - 512 * .3:.1f} {y + size / 2 - 519 * .3 - 10:.1f}) scale(.3)"
+    svg.defs.append(f'<clipPath id="mono">{"".join(f"<path transform={chr(34)}{tf}{chr(34)} d={chr(34)}{d}{chr(34)}/>" for d in LOGO)}</clipPath>'
+                    f'<linearGradient id="glint" x1="0" x2="1"><stop offset="0" stop-color="{CREAM}" stop-opacity="0"/>'
+                    f'<stop offset=".5" stop-color="{CREAM}" stop-opacity=".35"/><stop offset="1" stop-color="{CREAM}" stop-opacity="0"/></linearGradient>')
+    svg.add(up(.85), f'<rect x="{x:.1f}" y="{y:.1f}" width="{size:.1f}" height="{size:.1f}" fill="{CREAM}"/>',
+            logo_group(tf, OBSIDIAN, "bar"),
+            f'<g clip-path="url(#mono)"><rect class="glint" x="{x + 60:.1f}" y="{y:.1f}" width="90" height="{size:.1f}" '
+            f'fill="url(#glint)" transform="skewX(-14)"/></g>')
+    svg.text("18.19°N · 73.75°W", x + size / 2, y + size - 30, MONO, 12, CHARCOAL, anchor="middle", ls=1)
+    svg.add("</g>")
+    return svg
+
+
 def main():
     OUT.mkdir(exist_ok=True)
+    for old in OUT.glob("*.svg"):
+        old.unlink()
     for theme, T in THEMES.items():
-        path = OUT / f"header-{theme}.svg"
-        path.write_text(header(T).render(), encoding="utf-8")
-        print(f"{path.name:24} {path.stat().st_size / 1024:6.1f} Ko")
-        for name, label, icon, kind in [("btn-portfolio", "Voir mon portfolio", "↗", "primary"),
-                                        ("btn-contact", "Me contacter", "→", "secondary"),
-                                        ("btn-cv", "Télécharger mon CV", "↓", "secondary")]:
-            (OUT / f"{name}-{theme}.svg").write_text(button(theme, label, icon, kind), encoding="utf-8")
+        for name, fn in [("profile", profile), ("feed", feed)]:
+            path = OUT / f"{name}-{theme}.svg"
+            path.write_text(fn(T).render(), encoding="utf-8")
+            print(f"{path.name:22} {path.stat().st_size / 1024:6.1f} Ko")
+        for name, label, kind in [("btn-portfolio", "Portfolio", "primary"),
+                                  ("btn-contact", "Message", "secondary"),
+                                  ("btn-cv", "CV", "secondary")]:
+            (OUT / f"{name}-{theme}.svg").write_text(button(theme, label, kind), encoding="utf-8")
 
 
 if __name__ == "__main__":
